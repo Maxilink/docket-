@@ -1,9 +1,10 @@
 import Link from 'next/link';
 import { requireMember, getStaff, firstName } from '@/lib/session';
 import { EventRow, Empty, SectionCard, EVENT_SELECT, Pill } from '@/components/EventBits';
-import { addDays, daysUntil, fmtDate, fmtDateLong, fmtTime, startOfDay } from '@/lib/time';
+import { addDays, daysUntil, fmtDate, fmtDateLong, fmtDay, fmtTime, startOfDay, todayYmd, ymd } from '@/lib/time';
+import { TASK_WITH_MATTER } from '@/lib/tasks';
 import { canTextClients } from '@/lib/constants';
-import type { DiaryEvent } from '@/lib/types';
+import type { DiaryEvent, Task } from '@/lib/types';
 
 export const metadata = { title: 'Today' };
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,11 @@ export default async function TodayPage(props: { searchParams: Promise<{ scope?:
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const scoped = (q: any) => (mine ? q.eq('lawyer_id', profile.id) : q);
 
-  const [todayRes, awaitingRes, weekRes, deadlinesRes, mattersRes, upcomingMattersRes, remindersRes] = await Promise.all([
+  const todayStr = todayYmd(now);
+  const weekAhead = ymd(addDays(now, 7));
+  let taskQuery = supabase.from('tasks').select(TASK_WITH_MATTER).eq('done', false).lte('due_on', weekAhead).order('due_on').limit(10);
+  if (mine) taskQuery = taskQuery.eq('assignee_id', profile.id);
+  const [todayRes, awaitingRes, weekRes, deadlinesRes, mattersRes, upcomingMattersRes, remindersRes, tasksRes] = await Promise.all([
     scoped(supabase.from('events').select(EVENT_SELECT).gte('starts_at', dayStart.toISOString()).lt('starts_at', dayEnd.toISOString()).order('starts_at')),
     scoped(
       supabase
@@ -44,18 +49,23 @@ export default async function TodayPage(props: { searchParams: Promise<{ scope?:
         .order('starts_at')
         .limit(6),
     ),
-    supabase.from('matters').select('id, title, suit_number, lead_lawyer_id').eq('status', 'active'),
+    supabase.from('matters').select('*').eq('status', 'active'),
     supabase.from('events').select('matter_id').gte('starts_at', now.toISOString()).not('matter_id', 'is', null),
     supabase.from('reminder_log').select('id, kind, channel, recipient, status, created_at').gte('created_at', dayStart.toISOString()).order('created_at', { ascending: false }).limit(8),
+    taskQuery,
   ]);
+  const tasks = (tasksRes.data ?? []) as unknown as Task[];
+  const tasksReady = !tasksRes.error;
 
   const today = (todayRes.data ?? []) as unknown as DiaryEvent[];
   const awaitingEarlier = ((awaitingRes.data ?? []) as unknown as DiaryEvent[]).filter((e) => new Date(e.starts_at) < dayStart);
   const week = (weekRes.data ?? []) as { id: string; type: string }[];
   const deadlines = (deadlinesRes.data ?? []) as unknown as DiaryEvent[];
   const withNext = new Set(((upcomingMattersRes.data ?? []) as { matter_id: string }[]).map((r) => r.matter_id));
-  const noNext = ((mattersRes.data ?? []) as { id: string; title: string; suit_number: string | null; lead_lawyer_id: string | null }[]).filter(
-    (m) => !withNext.has(m.id) && (!mine || m.lead_lawyer_id === profile.id),
+  // Only court-going matters need a next date; corporate, property and probate files often don't.
+  const NO_COURT = ['corporate', 'property', 'probate'];
+  const noNext = ((mattersRes.data ?? []) as { id: string; title: string; suit_number: string | null; lead_lawyer_id: string | null; practice_area?: string | null }[]).filter(
+    (m) => !withNext.has(m.id) && (!mine || m.lead_lawyer_id === profile.id) && !NO_COURT.includes(m.practice_area ?? ''),
   );
   const reminders = (remindersRes.data ?? []) as { id: number; kind: string; channel: string; recipient: string; status: string; created_at: string }[];
 
@@ -152,6 +162,30 @@ export default async function TodayPage(props: { searchParams: Promise<{ scope?:
         </div>
 
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
+          {tasksReady && (
+            <SectionCard title={mine ? 'My tasks' : 'Tasks'} aside={<Link href="/tasks" className="text-sm font-semibold text-primary hover:underline">All tasks</Link>}>
+              {tasks.length ? (
+                <ul className="divide-y divide-line/70">
+                  {tasks.map((t) => {
+                    const late = t.due_on! < todayStr;
+                    const dueToday = t.due_on === todayStr;
+                    return (
+                      <li key={t.id} className="flex items-center justify-between gap-3 px-5 py-3">
+                        <div className="min-w-0">
+                          <Link href={t.matter ? `/matters/${t.matter.id}?tab=tasks` : '/tasks'} className="font-medium leading-snug hover:underline">{t.title}</Link>
+                          {t.matter && <div className="truncate text-[13px] text-muted">{t.matter.title}</div>}
+                        </div>
+                        <Pill tone={late ? 'danger' : dueToday ? 'warn' : 'neutral'}>{late ? 'Overdue' : dueToday ? 'Today' : fmtDay(t.due_on)}</Pill>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <Empty title="Nothing due this week" />
+              )}
+            </SectionCard>
+          )}
+
           <SectionCard title="Filing deadlines" aside="Next 3 weeks">
             {deadlines.length ? (
               <ul className="divide-y divide-line/70">

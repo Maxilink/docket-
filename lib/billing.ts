@@ -44,7 +44,7 @@ export const PLAN_COLUMNS = 'id, name, description, price_kobo, interval_months,
 export const SUB_COLUMNS = 'firm_id, plan_id, status, trial_ends_at, current_period_end, suspended_reason, notes, updated_at';
 export const PAYMENT_COLUMNS = 'id, firm_id, plan_id, reference, amount_kobo, currency, status, method, channel, months, period_start, period_end, paid_at, note, created_at';
 
-export const TRIAL_DAYS = 14;
+export const TRIAL_DAYS = 30;
 const DAY = 86400e3;
 
 export function naira(kobo: number) {

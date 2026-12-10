@@ -1,12 +1,16 @@
 /* C-Diary service worker
- * - Keeps a copy of Today, Calendar and Matters so they open with no signal (e.g. in a courtroom)
+ * - Keeps a copy of Today, Calendar, Matters, Tasks, the cause list and every case file you open,
+ *   so they open with no signal (e.g. in a courtroom)
  * - Shows hearing reminders sent as push notifications
  * Bump VERSION when this file changes so phones pick up the new copy.
  */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const STATIC_CACHE = `cdiary-static-${VERSION}`;
 const PAGE_CACHE = 'cdiary-pages'; // cleared on sign-out (see components/SignOutButton.tsx)
-const OFFLINE_PAGES = ['/today', '/calendar', '/matters'];
+const OFFLINE_PAGES = ['/today', '/calendar', '/matters', '/tasks', '/cause-list'];
+// Case files: /matters/<id> and its tabs. The most recent ones are kept.
+const MATTER_PAGE = /^\/matters\/[0-9a-f-]{36}$/i;
+const MAX_MATTERS = 40;
 const PRECACHE = ['/offline.html', '/icons/icon-192.png', '/brand/c-diary-mark.png'];
 
 self.addEventListener('install', (event) => {
@@ -22,7 +26,21 @@ self.addEventListener('activate', (event) => {
 });
 
 const isPage = (req) => req.mode === 'navigate' && req.method === 'GET';
-const offlinePath = (url) => OFFLINE_PAGES.find((p) => url.pathname === p);
+const offlinePath = (url) => {
+  const fixed = OFFLINE_PAGES.find((p) => url.pathname === p);
+  if (fixed) return fixed;
+  if (MATTER_PAGE.test(url.pathname)) {
+    const tab = url.searchParams.get('tab');
+    return tab ? `${url.pathname}?tab=${tab}` : url.pathname;
+  }
+  return null;
+};
+
+async function trimMatters(cache) {
+  const keys = (await cache.keys()).filter((r) => MATTER_PAGE.test(new URL(r.url).pathname));
+  // Cache keys come back oldest first; drop the oldest beyond the limit.
+  for (const r of keys.slice(0, Math.max(0, keys.length - MAX_MATTERS))) await cache.delete(r);
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -51,11 +69,19 @@ self.addEventListener('fetch', (event) => {
           // Only keep real pages for signed-in users, not redirects to the sign-in page.
           if (keep && res.ok && !res.redirected) {
             const copy = res.clone();
-            caches.open(PAGE_CACHE).then((c) => c.put(keep, copy));
+            caches.open(PAGE_CACHE).then(async (c) => {
+              await c.delete(keep); // re-add so the newest visits are kept
+              await c.put(keep, copy);
+              if (MATTER_PAGE.test(keep.split('?')[0])) await trimMatters(c);
+            });
           }
           return res;
         })
-        .catch(async () => (keep && (await caches.match(keep, { cacheName: PAGE_CACHE }))) || (await caches.match('/today', { cacheName: PAGE_CACHE })) || caches.match('/offline.html')),
+        .catch(async () =>
+          (keep && (await caches.match(keep, { cacheName: PAGE_CACHE }))) ||
+          (keep && keep.includes('?') && (await caches.match(keep.split('?')[0], { cacheName: PAGE_CACHE }))) ||
+          (await caches.match('/today', { cacheName: PAGE_CACHE })) ||
+          caches.match('/offline.html')),
     );
   }
 });

@@ -77,3 +77,15 @@ export function isQuietHours(now = new Date()) {
 export function daysUntil(d: Date, now = new Date()) {
   return Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / 86400000);
 }
+
+/** A calendar date stored as "YYYY-MM-DD" (no time), shown as "9 Dec 2026". */
+export function fmtDay(day: string | null | undefined) {
+  if (!day || !/^\d{4}-\d{2}-\d{2}/.test(day)) return '';
+  const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+  return `${d} ${MONTHS[m - 1].slice(0, 3)} ${y}`;
+}
+
+/** Today's date in Lagos as "YYYY-MM-DD". */
+export function todayYmd(now = new Date()) {
+  return ymd(now);
+}

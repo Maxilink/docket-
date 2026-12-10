@@ -4,7 +4,7 @@ import NavProgress from '@/components/NavProgress';
 import AlarmWatcher from '@/components/AlarmWatcher';
 import AppServiceWorker from '@/components/AppServiceWorker';
 import { requireMember } from '@/lib/session';
-import { APP_NAME, ROLES } from '@/lib/constants';
+import { APP_NAME, ROLES, canBill, canSeeReports } from '@/lib/constants';
 import { accessState, SUB_COLUMNS, type Subscription } from '@/lib/billing';
 import { isOwnerEmail } from '@/lib/owner';
 import { signOut } from '@/app/login/actions';
@@ -69,7 +69,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <Suspense fallback={null}><NavProgress /></Suspense>
-      <Nav appName={APP_NAME} firmName={firm.name} userName={profile.full_name} roleLabel={roleLabel} unread={unread} waiting={waiting} isAdmin={isAdmin} isOwner={isOwner} />
+      <Nav appName={APP_NAME} firmName={firm.name} userName={profile.full_name} roleLabel={roleLabel} unread={unread} waiting={waiting} isAdmin={isAdmin} isOwner={isOwner} canBill={canBill(profile.role)} canReport={canSeeReports(profile.role)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppServiceWorker />
         <AlarmWatcher userId={profile.id} />

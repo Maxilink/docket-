@@ -21,7 +21,10 @@ export default async function DeadlinesPage(props: { searchParams: Promise<{ mat
   return (
     <div className="flex flex-col gap-6">
       <header>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Deadlines</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-bold tracking-tight">Deadlines</h1>
+          <a href="/api/export/deadlines" className="btn-ghost">Export next 90 days to Excel</a>
+        </div>
         <p className="mt-1 max-w-2xl text-muted">
           Pick the court and the process, enter the date time starts from, and C-Diary works out the last day to file. Then add it to the diary
           so reminders go out.

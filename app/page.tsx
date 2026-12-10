@@ -61,6 +61,7 @@ const ROLES = [
       'Active matters with no next date are flagged too',
       'Approve each new member of staff before they get in',
       'An activity log of every change to every matter',
+      'Monthly reports on hearings, adjournments, workload and fees',
     ],
     shot: null,
   },
@@ -72,6 +73,9 @@ const FEATURES = [
   { title: 'Printable cause list', body: 'A clean weekly list for the noticeboard, with each hearing’s readiness.', icon: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01' },
   { title: 'Documents and AI summaries', body: 'Every process and exhibit filed under its matter and hearing, with a one-click summary.', icon: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h4' },
   { title: 'Team messages', body: 'A discussion for every matter, a firm-wide channel and direct messages. Clients never see them.', icon: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z' },
+  { title: 'Tasks for every file', body: 'Assign work on a matter to a colleague with a due date. Overdue tasks show on Today.', icon: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11' },
+  { title: 'Fees and invoices', body: 'Record fees and expenses on a matter, then send the client a clean invoice in naira and track what’s paid.', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3' },
+  { title: 'Reports and exports', body: 'Monthly reports on hearings, adjournments and workload. Export anything to Excel, or any case file to PDF.', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
   { title: 'Private to your firm', body: 'Each firm’s matters and files are walled off at the database level, with roles for every member.', icon: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' },
 ];
 
@@ -146,6 +150,7 @@ export default async function Landing() {
             <a href="#features" className="hover:text-white">Features</a>
             <a href="#ai" className="hover:text-white">AI summaries</a>
             <a href="#start" className="hover:text-white">Getting started</a>
+            <Link href="/security" className="hover:text-white">Security</Link>
           </nav>
           <div className="flex items-center gap-2">
             {signedIn ? (
@@ -172,7 +177,7 @@ export default async function Landing() {
             <Link href={cta.href} className="rounded-full bg-accent px-7 py-3.5 text-base font-semibold text-primary shadow-[0_12px_30px_-12px_rgba(14,206,212,.8)] transition hover:-translate-y-0.5 hover:bg-accent-300">{cta.label}</Link>
             {!signedIn && <Link href="/login" className="rounded-full border border-white/35 px-7 py-3.5 text-base font-semibold text-white transition hover:bg-white/10">Sign in</Link>}
           </div>
-          <p className="mt-4 text-[13px] text-white/60 sm:text-sm">Create your firm, then invite colleagues with a join code.</p>
+          <p className="mt-4 text-[13px] text-white/60 sm:text-sm">Free for 30 days, no card needed. Create your firm, then invite colleagues with a join code.</p>
         </div>
 
         {/* Screens */}
@@ -364,6 +369,7 @@ export default async function Landing() {
                   <Link href={cta.href} className="rounded-full bg-accent px-7 py-3.5 font-semibold text-primary transition hover:bg-accent-300">{cta.label}</Link>
                   {!signedIn && <Link href="/login" className="rounded-full border border-white/35 px-7 py-3.5 font-semibold text-white transition hover:bg-white/10">Sign in</Link>}
                 </div>
+                {!signedIn && <p className="mt-4 text-sm text-white/70">Free for 30 days. No card needed.</p>}
               </div>
               <Shot src="/landing/calendar.jpg" alt="The C-Diary month calendar" className="lp-shot hidden lg:block lg:translate-x-16 lg:scale-110" />
             </div>
@@ -383,6 +389,7 @@ export default async function Landing() {
               <li><a href="#roles" className="hover:text-white">Who it’s for</a></li>
               <li><a href="#features" className="hover:text-white">Features</a></li>
               <li><a href="#ai" className="hover:text-white">AI summaries</a></li>
+              <li><Link href="/security" className="hover:text-white">Security and privacy</Link></li>
             </ul>
           </nav>
           <nav aria-label="Account">

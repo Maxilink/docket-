@@ -33,7 +33,54 @@ export interface Matter {
   lead_lawyer_id: string | null;
   status: 'active' | 'closed';
   description: string | null;
+  practice_area?: PracticeArea | null;
   created_at: string;
+}
+
+export type PracticeArea = 'litigation' | 'corporate' | 'property' | 'probate' | 'family' | 'criminal' | 'employment' | 'other';
+
+export interface Task {
+  id: string;
+  matter_id: string | null;
+  title: string;
+  notes: string | null;
+  assignee_id: string | null;
+  due_on: string | null;
+  priority: 'low' | 'normal' | 'high';
+  done: boolean;
+  done_by: string | null;
+  done_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  matter?: { id: string; title: string; suit_number: string | null } | null;
+}
+
+export interface Charge {
+  id: string;
+  matter_id: string;
+  kind: 'fee' | 'expense';
+  description: string;
+  amount_kobo: number;
+  charged_on: string;
+  invoice_id: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface Invoice {
+  id: string;
+  matter_id: string;
+  number: string;
+  bill_to: string | null;
+  issued_on: string;
+  due_on: string | null;
+  status: 'unpaid' | 'paid' | 'void';
+  paid_on: string | null;
+  notes: string | null;
+  total_kobo: number;
+  created_by: string | null;
+  created_at: string;
+  matter?: { id: string; title: string; suit_number: string | null; client_name: string | null } | null;
 }
 
 export interface DiaryEvent {

@@ -7,7 +7,7 @@ import { normalisePhone } from '@/lib/phone';
 import { cleanEmail } from '@/lib/email';
 import { clientChannels, sendToClient, type Attempt } from '@/lib/notify';
 import { pushConfigured, pushProblem, sendPushToUser } from '@/lib/push';
-import { canTextClients } from '@/lib/constants';
+import { canTextClients, PRACTICE_AREAS } from '@/lib/constants';
 import type { ActionResult, EventType, Outcome, Role } from '@/lib/types';
 
 const str = (fd: FormData, k: string) => {
@@ -58,14 +58,20 @@ export async function saveMatter(formData: FormData): Promise<ActionResult> {
     description: str(formData, 'description'),
     status: str(formData, 'status') === 'closed' ? 'closed' : 'active',
   };
+  const area = str(formData, 'practice_area');
+  const withArea = area && PRACTICE_AREAS.some((p) => p.value === area) ? { ...row, practice_area: area } : row;
+  // Before update 010 there is no practice_area column: save without it rather than fail.
+  const noArea = (e: { message: string } | null) => !!e && /practice_area/i.test(e.message);
   const supabase = await createClient();
   if (id) {
-    const { error } = await supabase.from('matters').update(row).eq('id', id);
+    let { error } = await supabase.from('matters').update(withArea).eq('id', id);
+    if (noArea(error)) ({ error } = await supabase.from('matters').update(row).eq('id', id));
     if (error) return { error: friendly(error.message) };
     revalidatePath(`/matters/${id}`);
     return { id };
   }
-  const { data, error } = await supabase.from('matters').insert(row).select('id').single();
+  let { data, error } = await supabase.from('matters').insert(withArea).select('id').single();
+  if (noArea(error)) ({ data, error } = await supabase.from('matters').insert(row).select('id').single());
   if (error) return { error: friendly(error.message) };
   revalidatePath('/matters');
   return { id: data?.id as string };

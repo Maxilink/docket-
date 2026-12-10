@@ -7,7 +7,7 @@ export default function DbUpdateNeeded({ message }: { message: string }) {
       {missing ? (
         <p>
           The database is missing a recent update. In Supabase, open SQL Editor and run the update files in order
-          (006, then 007, then 008), then reload this page. Running a file twice does no harm.
+          (006 up to 010, in order), then reload this page. Running a file twice does no harm.
         </p>
       ) : (
         <p>Something went wrong reading this page. Reload to try again.</p>

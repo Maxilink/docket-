@@ -3,7 +3,7 @@ import { useRef, useState, useTransition } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { deleteDocument } from '@/app/(app)/actions';
 import { fmtDate, fmtTime } from '@/lib/time';
-import { DOC_COLUMNS } from '@/lib/docs';
+import { DOC_COLUMNS, DOC_COLUMNS_V } from '@/lib/docs';
 
 export interface Doc {
   id: string;
@@ -18,6 +18,8 @@ export interface Doc {
   summary_error: string | null;
   summarized_at: string | null;
   event_id?: string | null;
+  version?: number | null;
+  version_of?: string | null;
   url?: string | null;
 }
 
@@ -34,6 +36,8 @@ interface Props {
   /** On the case file: hearings a document can be tagged to. */
   hearings?: { id: string; label: string }[];
   title?: string;
+  /** Update 010 installed: documents can have newer versions. */
+  versions?: boolean;
 }
 
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -75,7 +79,7 @@ function Summary({ text }: { text: string }) {
   return <div className="text-[14px] leading-relaxed text-ink">{out}</div>;
 }
 
-export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiReady, staff, initial, eventId, hearings = [], title = 'Documents' }: Props) {
+export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiReady, staff, initial, eventId, hearings = [], title = 'Documents', versions = false }: Props) {
   const [docs, setDocs] = useState<Doc[]>(initial);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState<Record<string, boolean>>({});
@@ -85,11 +89,21 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
   const [dragOver, setDragOver] = useState(false);
   const [, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
+  const versionInput = useRef<HTMLInputElement>(null);
+  const [versionFor, setVersionFor] = useState<Doc | null>(null);
+  const [showOld, setShowOld] = useState<Record<string, boolean>>({});
+
+  // Group versions of the same document: show the newest, keep the older ones underneath.
+  const rootOf = (d: Doc) => d.version_of ?? d.id;
+  const groups = new Map<string, Doc[]>();
+  for (const d of docs) groups.set(rootOf(d), [...(groups.get(rootOf(d)) ?? []), d]);
+  groups.forEach((list) => list.sort((a, b) => (b.version ?? 1) - (a.version ?? 1)));
+  const latest = Array.from(groups.values()).map((list) => list[0]).sort((a, b) => b.created_at.localeCompare(a.created_at));
 
   const who = (id: string | null) => staff.find((s) => s.id === id)?.name ?? 'A colleague';
   const patch = (id: string, p: Partial<Doc>) => setDocs((list) => list.map((d) => (d.id === id ? { ...d, ...p } : d)));
 
-  async function upload(files: FileList | File[]) {
+  async function upload(files: FileList | File[], previous?: Doc | null) {
     setError('');
     const supabase = createClient();
     for (const file of Array.from(files)) {
@@ -100,8 +114,16 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
       if (up.error) { setError(`"${file.name}" didn't upload. ${up.error.message}`); continue; }
       const { data, error: insErr } = await supabase
         .from('documents')
-        .insert({ matter_id: matterId, event_id: eventId ?? null, name: file.name, storage_path: path, mime_type: file.type || null, size_bytes: file.size })
-        .select(DOC_COLUMNS)
+        .insert({
+          matter_id: matterId,
+          event_id: previous ? previous.event_id ?? null : eventId ?? null,
+          name: file.name,
+          storage_path: path,
+          mime_type: file.type || null,
+          size_bytes: file.size,
+          ...(previous ? { version_of: rootOf(previous) } : {}),
+        })
+        .select(versions ? DOC_COLUMNS_V : DOC_COLUMNS)
         .single();
       if (insErr || !data) {
         await supabase.storage.from('matter-docs').remove([path]);
@@ -112,7 +134,9 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
       setDocs((list) => [{ ...(data as Doc), url: signed?.signedUrl ?? null }, ...list]);
     }
     setUploading(null);
+    setVersionFor(null);
     if (input.current) input.current.value = '';
+    if (versionInput.current) versionInput.current.value = '';
   }
 
   async function setHearing(d: Doc, id: string) {
@@ -143,12 +167,13 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-accent/30 px-5 py-4">
         <div>
           <h2 className="font-display text-xl font-bold tracking-tight">{title}</h2>
-          <p className="text-sm text-muted">{docs.length ? `${docs.length} file${docs.length === 1 ? '' : 's'}` : 'Processes, addresses, exhibits, letters'}{aiReady ? ' · AI summaries on' : ''}</p>
+          <p className="text-sm text-muted">{latest.length ? `${latest.length} file${latest.length === 1 ? '' : 's'}` : 'Processes, addresses, exhibits, letters'}{aiReady ? ' · AI summaries on' : ''}</p>
         </div>
         <button type="button" className="btn-primary" onClick={() => input.current?.click()} disabled={!!uploading}>
           {uploading ? 'Uploading…' : '+ Upload'}
         </button>
         <input ref={input} type="file" multiple accept={ACCEPT} className="sr-only" aria-label="Upload documents" onChange={(e) => e.target.files && upload(e.target.files)} />
+        <input ref={versionInput} type="file" accept={ACCEPT} className="sr-only" aria-label="Upload a new version" onChange={(e) => e.target.files && upload(e.target.files, versionFor)} />
       </div>
 
       <div
@@ -171,8 +196,9 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
           </button>
         ) : (
           <ul className="divide-y divide-accent/20">
-            {docs.map((d) => {
+            {latest.map((d) => {
               const k = kindOf(d.name);
+              const older = (groups.get(rootOf(d)) ?? []).slice(1);
               const mine = d.uploaded_by === me;
               const isOpen = open[d.id];
               return (
@@ -185,6 +211,7 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
                       ) : (
                         <span className="block truncate font-semibold">{d.name}</span>
                       )}
+                      {(d.version ?? 1) > 1 && <span className="mr-2 inline-block rounded bg-primary-100 px-1.5 py-0.5 text-[11px] font-bold text-primary">Version {d.version}</span>}
                       <span className="text-[13px] text-muted">{[sizeLabel(d.size_bytes), who(d.uploaded_by), `${fmtDate(new Date(d.created_at))}, ${fmtTime(new Date(d.created_at))}`].filter(Boolean).join(' · ')}</span>
                       {!eventId && hearings.length > 0 && (
                         <span className="mt-1 flex items-center gap-2 text-[13px]">
@@ -212,11 +239,35 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
                           {busy[d.id] || d.summary_status === 'working' ? 'Summarising…' : '✦ Summarise'}
                         </button>
                       )}
+                      {versions && (
+                        <button type="button" className="btn-ghost min-h-[38px] px-3 text-sm" disabled={!!uploading} onClick={() => { setVersionFor(d); versionInput.current?.click(); }}>
+                          New version
+                        </button>
+                      )}
                       {(mine || canManageAll) && confirm !== d.id && (
                         <button type="button" className="btn-ghost min-h-[38px] px-3 text-sm" onClick={() => setConfirm(d.id)}>Delete</button>
                       )}
                     </div>
                   </div>
+
+                  {older.length > 0 && (
+                    <div className="mt-2 text-[13px]">
+                      <button type="button" className="font-semibold text-primary-600 hover:underline" aria-expanded={!!showOld[d.id]} onClick={() => setShowOld((o) => ({ ...o, [d.id]: !o[d.id] }))}>
+                        {showOld[d.id] ? 'Hide' : 'Show'} {older.length} earlier version{older.length === 1 ? '' : 's'}
+                      </button>
+                      {showOld[d.id] && (
+                        <ul className="mt-1 flex flex-col gap-1 border-l-2 border-accent/40 pl-3">
+                          {older.map((o) => (
+                            <li key={o.id} className="text-muted">
+                              Version {o.version ?? 1}:{' '}
+                              {o.url ? <a href={o.url} target="_blank" rel="noopener noreferrer" className="font-medium text-ink hover:underline">{o.name}</a> : o.name}
+                              {' · '}{who(o.uploaded_by)}, {fmtDate(new Date(o.created_at))}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
 
                   {confirm === d.id && (
                     <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-hearing-soft px-3 py-2 text-sm">

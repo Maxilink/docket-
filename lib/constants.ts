@@ -1,4 +1,4 @@
-import type { EventType, Outcome, Role } from './types';
+import type { EventType, Outcome, PracticeArea, Role } from './types';
 
 export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || 'C-Diary';
 
@@ -53,3 +53,32 @@ export const canArchive = (role: Role | undefined | null) => role === 'admin' ||
 export const canDeleteForever = (role: Role | undefined | null) => role === 'admin';
 /** Clerks can't send free-text messages to clients. */
 export const canTextClients = (role: Role | undefined | null) => role === 'admin' || role === 'partner' || role === 'associate';
+
+export const PRACTICE_AREAS: { value: PracticeArea; label: string }[] = [
+  { value: 'litigation', label: 'Litigation' },
+  { value: 'corporate', label: 'Corporate and commercial' },
+  { value: 'property', label: 'Property and real estate' },
+  { value: 'probate', label: 'Probate and estates' },
+  { value: 'family', label: 'Family' },
+  { value: 'criminal', label: 'Criminal' },
+  { value: 'employment', label: 'Employment and labour' },
+  { value: 'other', label: 'Other' },
+];
+export const practiceLabel = (v: string | null | undefined) => PRACTICE_AREAS.find((p) => p.value === v)?.label ?? 'Litigation';
+
+/** Fees, expenses and invoices are for counsel only. */
+export const canBill = (role: Role | undefined | null) => role === 'admin' || role === 'partner' || role === 'associate';
+/** Reports are for the people who run the firm. */
+export const canSeeReports = (role: Role | undefined | null) => role === 'admin' || role === 'partner';
+
+export const PRIORITY: Record<'low' | 'normal' | 'high', { label: string; cls: string }> = {
+  high: { label: 'High', cls: 'bg-hearing-soft text-hearing' },
+  normal: { label: 'Normal', cls: 'bg-primary-100 text-primary' },
+  low: { label: 'Low', cls: 'bg-line text-muted' },
+};
+
+export const INVOICE_STATUS: Record<'unpaid' | 'paid' | 'void', { label: string; cls: string }> = {
+  unpaid: { label: 'Unpaid', cls: 'bg-filing-soft text-filing' },
+  paid: { label: 'Paid', cls: 'bg-accent-soft text-accent-ink' },
+  void: { label: 'Void', cls: 'bg-line text-muted' },
+};

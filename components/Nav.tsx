@@ -10,17 +10,20 @@ const LINKS = [
   { href: '/today', label: 'Today', icon: 'M3 10.5 12 4l9 6.5V20H3z' },
   { href: '/calendar', label: 'Calendar', icon: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4' },
   { href: '/matters', label: 'Matters', icon: 'M5 4h9l5 5v11H5zM14 4v5h5' },
+  { href: '/tasks', label: 'Tasks', icon: 'M9 11l3 3 8-8M20 12v7a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h11' },
   { href: '/deadlines', label: 'Deadlines', icon: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z' },
   { href: '/cause-list', label: 'Cause list', icon: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01' },
   { href: '/messages', label: 'Messages', icon: 'M4 5h16v11H9l-5 4z' },
   { href: '/team', label: 'Team', icon: 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21v-1a7 7 0 0 1 14 0v1M17 4a4 4 0 0 1 0 8M22 21v-1a6 6 0 0 0-4-5.6' },
 ];
 
+const INVOICES = { href: '/invoices', label: 'Invoices', icon: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3' };
+const REPORTS = { href: '/reports', label: 'Reports', icon: 'M4 20V10M10 20V4M16 20v-7M22 20H2' };
 const BILLING = { href: '/billing', label: 'Billing', icon: 'M3 6h18v12H3zM3 10h18M7 15h3' };
 const OWNER = { href: '/owner', label: 'Owner', icon: 'M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z' };
 
-export default function Nav({ firmName, userName, roleLabel, unread, waiting = 0, isAdmin = false, isOwner = false }: { appName?: string; firmName: string; userName: string; roleLabel: string; unread: number; waiting?: number; isAdmin?: boolean; isOwner?: boolean }) {
-  const links = [...LINKS, ...(isAdmin ? [BILLING] : []), ...(isOwner ? [OWNER] : [])];
+export default function Nav({ firmName, userName, roleLabel, unread, waiting = 0, isAdmin = false, isOwner = false, canBill = false, canReport = false }: { appName?: string; firmName: string; userName: string; roleLabel: string; unread: number; waiting?: number; isAdmin?: boolean; isOwner?: boolean; canBill?: boolean; canReport?: boolean }) {
+  const links = [...LINKS, ...(canBill ? [INVOICES] : []), ...(canReport ? [REPORTS] : []), ...(isAdmin ? [BILLING] : []), ...(isOwner ? [OWNER] : [])];
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);

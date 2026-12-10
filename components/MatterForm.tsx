@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, useTransition } from 'react';
 import { saveMatter } from '@/app/(app)/actions';
+import { PRACTICE_AREAS } from '@/lib/constants';
 import type { Matter, Profile } from '@/lib/types';
 
 export default function MatterForm({ matter, staff, defaultLawyer }: { matter?: Matter; staff: Profile[]; defaultLawyer?: string }) {
@@ -39,7 +40,12 @@ export default function MatterForm({ matter, staff, defaultLawyer }: { matter?: 
             {staff.map((s) => <option key={s.id} value={s.id}>{s.full_name || 'Unnamed'}</option>)}
           </select>
         </label>
-        <label className="field" htmlFor="court">Court
+        <label className="field" htmlFor="practice_area">Practice area
+          <select id="practice_area" name="practice_area" className="input" defaultValue={matter?.practice_area ?? 'litigation'}>
+            {PRACTICE_AREAS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+          </select>
+        </label>
+        <label className="field" htmlFor="court">Court{' '}<span className="font-normal text-muted">(if any)</span>
           <input id="court" name="court" className="input" defaultValue={v('court')} placeholder="e.g. High Court of Rivers State" />
         </label>
         <label className="field" htmlFor="courtroom">Courtroom

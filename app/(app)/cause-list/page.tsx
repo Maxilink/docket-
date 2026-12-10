@@ -91,7 +91,8 @@ export default async function CauseListPage(props: { searchParams: Promise<{ wee
             <Link href={`/cause-list?week=${ymd(start)}`} className={`px-4 py-2.5 text-sm ${!mine ? 'bg-primary font-semibold text-white' : 'text-muted hover:bg-primary-50'}`}>Whole firm</Link>
             <Link href={`/cause-list?week=${ymd(start)}&scope=mine`} className={`px-4 py-2.5 text-sm ${mine ? 'bg-primary font-semibold text-white' : 'text-muted hover:bg-primary-50'}`}>Mine</Link>
           </div>
-          <PrintButton />
+          <a href={`/api/export/cause-list?week=${ymd(start)}${mine ? '&scope=mine' : ''}`} className="btn-ghost">Excel</a>
+          <PrintButton label="Print or PDF" />
         </div>
       </header>
 
