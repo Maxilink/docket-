@@ -131,7 +131,7 @@ export default function DocumentsPanel({ firmId, matterId, me, canManageAll, aiR
         continue;
       }
       const { data: signed } = await supabase.storage.from('matter-docs').createSignedUrl(path, 3600);
-      setDocs((list) => [{ ...(data as Doc), url: signed?.signedUrl ?? null }, ...list]);
+      setDocs((list) => [{ ...(data as unknown as Doc), url: signed?.signedUrl ?? null }, ...list]);
     }
     setUploading(null);
     setVersionFor(null);

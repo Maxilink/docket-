@@ -25,8 +25,8 @@ export default async function MatterReport(props: { params: Promise<{ id: string
   if (!data) notFound();
   const m = data as Matter;
   const events = (evData ?? []) as unknown as DiaryEvent[];
-  const tasks = (taskRes.data ?? []) as Task[];
-  const notes = (noteRes.data ?? []) as { body: string; created_by: string | null; created_at: string }[];
+  const tasks = (taskRes.data ?? []) as unknown as Task[];
+  const notes = (noteRes.data ?? []) as unknown as { body: string; created_by: string | null; created_at: string }[];
   const name = (pid: string | null) => staff.find((s) => s.id === pid)?.full_name;
   const now = new Date();
   const next = events.find((e) => new Date(e.starts_at) >= now);

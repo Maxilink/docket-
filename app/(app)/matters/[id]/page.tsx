@@ -49,7 +49,7 @@ export default async function MatterPage(props: { params: Promise<{ id: string }
   const docErr = docRes.error;
   const docData = docRes.data;
   const briefs = (briefData ?? []) as { id: string; title: string; kind: string; status: string; created_at: string; updated_at: string }[];
-  const tasks = (taskRes.data ?? []) as Task[];
+  const tasks = (taskRes.data ?? []) as unknown as Task[];
   const tasksReady = !taskRes.error;
   const canDraft = ['admin', 'partner', 'associate'].includes(profile.role);
   if (!data) notFound();
@@ -66,19 +66,19 @@ export default async function MatterPage(props: { params: Promise<{ id: string }
       supabase.from('invoices').select(INVOICE_COLUMNS).eq('matter_id', params.id).order('issued_on', { ascending: false }),
     ]);
     feesReady = !c.error && !i.error;
-    charges = (c.data ?? []) as Charge[];
-    invoices = (i.data ?? []) as Invoice[];
+    charges = (c.data ?? []) as unknown as Charge[];
+    invoices = (i.data ?? []) as unknown as Invoice[];
   }
   let notes: { id: string; body: string; created_by: string | null; created_at: string }[] = [];
   let notesReady = true;
   if (tab === 'history') {
     const n = await supabase.from('matter_notes').select('id, body, created_by, created_at').eq('matter_id', params.id).order('created_at', { ascending: false }).limit(200);
     notesReady = !n.error;
-    notes = (n.data ?? []) as typeof notes;
+    notes = (n.data ?? []) as unknown as typeof notes;
   }
 
   // Private links to open each file, valid for an hour.
-  let docs = (docData ?? []) as Doc[];
+  let docs = (docData ?? []) as unknown as Doc[];
   if (docs.length && tab === 'documents') {
     const { data: signed } = await supabase.storage.from('matter-docs').createSignedUrls(docs.map((d) => d.storage_path), 3600);
     docs = docs.map((d) => ({ ...d, url: signed?.find((x) => x.path === d.storage_path)?.signedUrl ?? null }));

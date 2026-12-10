@@ -47,7 +47,7 @@ export default async function TasksPage(props: { searchParams: Promise<{ scope?:
           staff={staff.map((x) => ({ id: x.id, name: x.full_name || 'A colleague' }))}
           me={profile.id}
           today={todayYmd()}
-          matters={(matterData ?? []) as { id: string; title: string }[]}
+          matters={(matterData ?? []) as unknown as { id: string; title: string }[]}
           showMatter
           canDeleteAll={canArchive(profile.role)}
           title={mine ? 'My tasks' : 'All tasks'}

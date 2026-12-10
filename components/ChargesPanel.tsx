@@ -56,8 +56,8 @@ export default function ChargesPanel({ matterId, clientName, today, initial, inv
       .single();
     setSaving(false);
     if (err || !data) return setError(`Couldn't add it. ${err && /relation|does not exist/i.test(err.message) ? 'Run update 010 in Supabase first.' : err?.message ?? ''}`);
-    setCharges((list) => [data as Charge, ...list]);
-    setPicked((p) => ({ ...p, [(data as Charge).id]: true }));
+    setCharges((list) => [data as unknown as Charge, ...list]);
+    setPicked((p) => ({ ...p, [(data as unknown as Charge).id]: true }));
     setForm((f) => ({ ...f, description: '', amount: '' }));
   }
 

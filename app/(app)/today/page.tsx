@@ -64,7 +64,7 @@ export default async function TodayPage(props: { searchParams: Promise<{ scope?:
   const withNext = new Set(((upcomingMattersRes.data ?? []) as { matter_id: string }[]).map((r) => r.matter_id));
   // Only court-going matters need a next date; corporate, property and probate files often don't.
   const NO_COURT = ['corporate', 'property', 'probate'];
-  const noNext = ((mattersRes.data ?? []) as { id: string; title: string; suit_number: string | null; lead_lawyer_id: string | null; practice_area?: string | null }[]).filter(
+  const noNext = ((mattersRes.data ?? []) as unknown as { id: string; title: string; suit_number: string | null; lead_lawyer_id: string | null; practice_area?: string | null }[]).filter(
     (m) => !withNext.has(m.id) && (!mine || m.lead_lawyer_id === profile.id) && !NO_COURT.includes(m.practice_area ?? ''),
   );
   const reminders = (remindersRes.data ?? []) as { id: number; kind: string; channel: string; recipient: string; status: string; created_at: string }[];

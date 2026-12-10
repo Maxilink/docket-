@@ -23,7 +23,7 @@ export default async function InvoicePage(props: { params: Promise<{ id: string 
   ]);
   if (!data) notFound();
   const inv = data as unknown as Invoice & { items: Line[] };
-  const f = (firmRow ?? {}) as { name?: string; invoice_address?: string | null; invoice_payment_details?: string | null; invoice_footer?: string | null };
+  const f = (firmRow ?? {}) as unknown as { name?: string; invoice_address?: string | null; invoice_payment_details?: string | null; invoice_footer?: string | null };
   const lines = inv.items ?? [];
   const fees = lines.filter((l) => l.kind === 'fee');
   const expenses = lines.filter((l) => l.kind === 'expense');

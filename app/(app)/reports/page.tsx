@@ -39,7 +39,7 @@ export default async function ReportsPage(props: { searchParams: Promise<{ month
     supabase.from('invoices').select('status, total_kobo, issued_on, paid_on'),
   ]);
 
-  const events = (evRes.data ?? []) as Ev[];
+  const events = (evRes.data ?? []) as unknown as Ev[];
   const hearings = events.filter((e) => e.type === 'hearing');
   const past = hearings.filter((e) => new Date(e.starts_at) < now);
   const recorded = past.filter((e) => e.outcome);
@@ -47,10 +47,10 @@ export default async function ReportsPage(props: { searchParams: Promise<{ month
   const adjRate = recorded.length ? Math.round((adjourned / recorded.length) * 100) : 0;
   const filings = events.filter((e) => e.type === 'filing').length;
   const tasksReady = !tasksDoneRes.error && !tasksOpenRes.error;
-  const tasksDone = (tasksDoneRes.data ?? []) as { done_by: string | null }[];
-  const tasksOpen = (tasksOpenRes.data ?? []) as { assignee_id: string | null; due_on: string | null }[];
+  const tasksDone = (tasksDoneRes.data ?? []) as unknown as { done_by: string | null }[];
+  const tasksOpen = (tasksOpenRes.data ?? []) as unknown as { assignee_id: string | null; due_on: string | null }[];
   const invReady = !invRes.error;
-  const invoices = (invRes.data ?? []) as { status: string; total_kobo: number; issued_on: string; paid_on: string | null }[];
+  const invoices = (invRes.data ?? []) as unknown as { status: string; total_kobo: number; issued_on: string; paid_on: string | null }[];
   const billed = invoices.filter((i) => i.status !== 'void' && i.issued_on >= monthStart && i.issued_on < monthEnd).reduce((s, i) => s + i.total_kobo, 0);
   const collected = invoices.filter((i) => i.status === 'paid' && i.paid_on && i.paid_on >= monthStart && i.paid_on < monthEnd).reduce((s, i) => s + i.total_kobo, 0);
   const outstanding = invoices.filter((i) => i.status === 'unpaid').reduce((s, i) => s + i.total_kobo, 0);

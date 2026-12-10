@@ -45,7 +45,7 @@ export default async function InvoicesPage(props: { searchParams: Promise<{ stat
   const invoices = (res.data ?? []) as unknown as Invoice[];
   const today = todayYmd();
   const month = today.slice(0, 7);
-  const totals = ((all ?? []) as { status: string; total_kobo: number; due_on: string | null; paid_on: string | null }[]).reduce(
+  const totals = ((all ?? []) as unknown as { status: string; total_kobo: number; due_on: string | null; paid_on: string | null }[]).reduce(
     (t, i) => {
       if (i.status === 'unpaid') {
         t.outstanding += i.total_kobo;
@@ -56,7 +56,7 @@ export default async function InvoicesPage(props: { searchParams: Promise<{ stat
     },
     { outstanding: 0, overdue: 0, paidMonth: 0 },
   );
-  const f = (firmRow ?? {}) as { invoice_address?: string | null; invoice_payment_details?: string | null; invoice_footer?: string | null };
+  const f = (firmRow ?? {}) as unknown as { invoice_address?: string | null; invoice_payment_details?: string | null; invoice_footer?: string | null };
 
   return (
     <>

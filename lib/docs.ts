@@ -4,7 +4,8 @@ export const DOC_COLUMNS =
 /** The same, with version numbers (needs update 010). */
 export const DOC_COLUMNS_V = `${DOC_COLUMNS}, version, version_of`;
 
-type Sb = { from: (t: string) => any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Sb = any;
 
 /** A matter's documents, with versions when update 010 is installed and without them otherwise. */
 export async function loadMatterDocs(supabase: Sb, matterId: string) {

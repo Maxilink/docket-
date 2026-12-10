@@ -35,10 +35,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
     ]);
     if (error) return fail(error.message, 500);
     const nextBy = new Map<string, { starts_at: string; purpose: string | null }>();
-    for (const n of (next ?? []) as { matter_id: string; starts_at: string; purpose: string | null }[]) if (!nextBy.has(n.matter_id)) nextBy.set(n.matter_id, n);
+    for (const n of (next ?? []) as unknown as { matter_id: string; starts_at: string; purpose: string | null }[]) if (!nextBy.has(n.matter_id)) nextBy.set(n.matter_id, n);
     return csvResponse(`${firmSlug}-matters-${status}-${stamp}.csv`,
       ['Case', 'Suit number', 'Practice area', 'Court', 'Courtroom', 'Judge', 'Lead counsel', 'Client', 'Client email', 'Client phone', 'Opposing counsel', 'Status', 'Next date', 'Next for', 'Opened'],
-      ((data ?? []) as Matter[]).map((m) => {
+      ((data ?? []) as unknown as Matter[]).map((m) => {
         const n = nextBy.get(m.id);
         return [m.title, m.suit_number, practiceLabel(m.practice_area), m.court, m.courtroom, m.judge, who(m.lead_lawyer_id), m.client_name, m.client_email, m.client_phone ? `+${m.client_phone}` : '', m.opposing_counsel, m.status === 'active' ? 'Active' : 'Closed', n ? when(n.starts_at) : '', n?.purpose, fmtDate(new Date(m.created_at))];
       }));
@@ -60,10 +60,10 @@ export async function GET(req: Request, ctx: { params: Promise<{ kind: string }>
     for (const t of (tasksRes.data ?? []) as unknown as Task[]) {
       rows.push(['Task', t.due_on ?? '', t.done ? 'Done' : 'Open', t.title, '', who(t.assignee_id), t.priority, t.notes]);
     }
-    for (const c of (chargesRes.data ?? []) as Charge[]) {
+    for (const c of (chargesRes.data ?? []) as unknown as Charge[]) {
       rows.push([c.kind === 'fee' ? 'Fee' : 'Expense', c.charged_on, c.invoice_id ? 'Invoiced' : 'Not invoiced', c.description, nairaNumber(c.amount_kobo), '', '', '']);
     }
-    const mm = m as Matter;
+    const mm = m as unknown as Matter;
     return csvResponse(`${(mm.suit_number || mm.title).slice(0, 60)}-${stamp}.csv`,
       ['Item', 'Date', 'Type or status', 'Description', 'Court or amount (₦)', 'Who', 'Outcome or priority', 'Notes'], rows);
   }
