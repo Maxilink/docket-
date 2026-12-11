@@ -38,7 +38,7 @@ const ROLES = [
       'Record the outcome and fix the next date in one step',
       'AI summaries of processes, rulings and written addresses',
     ],
-    shot: { src: '/landing/today.jpg', alt: 'The Today screen in C-Diary, showing events today, hearings this week, filing deadlines and matters with no next date' },
+    shot: { src: '/landing/today.jpg', alt: 'The Today screen in C-Diary, showing today’s cause list, hearings this week, tasks, filing deadlines and hearings awaiting an outcome' },
   },
   {
     id: 'clerks',
@@ -50,7 +50,7 @@ const ROLES = [
       'A bring-to-court checklist on every hearing',
       'Clients reminded of their dates by email and SMS the day before',
     ],
-    shot: { src: '/landing/calendar.jpg', alt: 'The C-Diary calendar for November, with a hover preview of a court hearing on Friday 13 November' },
+    shot: { src: '/landing/calendar.jpg', alt: 'The C-Diary calendar for December, with dots marking busy days and a preview of a client meeting on Friday 11 December' },
   },
   {
     id: 'partners',
