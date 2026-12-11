@@ -4,9 +4,9 @@ import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: { absolute: 'C-Diary: the court diary for Nigerian law firms' },
+  title: { absolute: 'C-Diary: run your law firm, organise every case' },
   description:
-    'Hearings, adjournments, filing deadlines and reminders for your whole chambers. Record what happened in court, fix the next date, and remind counsel and clients by email, SMS and WhatsApp.',
+    'Practice management for Nigerian law firms: court dates, filing deadlines, tasks, client reminders by email, SMS and WhatsApp, invoices and reports, shared by your whole team.',
 };
 
 export const dynamic = 'force-dynamic';
@@ -166,12 +166,12 @@ export default async function Landing() {
 
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-12 text-center sm:px-8 md:pt-20">
           <h1 className="lp-title text-[clamp(2.9rem,9vw,4.5rem)] font-bold leading-[1.04] tracking-[-0.03em]">
-            <span className="block md:whitespace-nowrap">Never miss a court date</span>
-            <span className="block text-accent md:whitespace-nowrap">or a filing deadline</span>
+            <span className="block md:whitespace-nowrap">Run your law firm.</span>
+            <span className="block text-accent md:whitespace-nowrap">Organise every case.</span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-[14px] leading-relaxed text-white/80 sm:text-[17px]">
-            Hearings, filing deadlines and next dates for your whole chambers in one diary. Record what happened in court,
-            fix the next date in one step, and let counsel and clients be reminded by email, SMS and WhatsApp.
+            Court dates, filing deadlines, tasks, client reminders and invoices for Nigerian law firms, shared by your
+            whole team and working on any phone.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link href={cta.href} className="rounded-full bg-accent px-7 py-3.5 text-base font-semibold text-primary shadow-[0_12px_30px_-12px_rgba(14,206,212,.8)] transition hover:-translate-y-0.5 hover:bg-accent-300">{cta.label}</Link>
