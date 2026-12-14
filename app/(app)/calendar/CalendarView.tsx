@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { EVENT_TYPES, OUTCOME_LABEL, typeName } from '@/lib/constants';
 import { MONTHS, fmtDateLong, fmtTime, ymd, addDays, parts } from '@/lib/time';
 import type { DiaryEvent, EventType } from '@/lib/types';
@@ -23,7 +23,47 @@ export default function CalendarView({ year, month, gridStart, today, initialSel
   const router = useRouter();
   const [selected, setSelected] = useState(initialSelected);
   const [hidden, setHidden] = useState<Partial<Record<EventType, boolean>>>({});
-  const [tip, setTip] = useState<{ key: string; x: number; y: number; above: boolean } | null>(null);
+  // Day preview. Hovering shows it; clicking or tapping a day pins it open so its events can be opened.
+  const [tip, setTip] = useState<{ key: string; x: number; y: number; above: boolean; pinned: boolean } | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+
+  const cancelHide = () => { if (hideTimer.current) clearTimeout(hideTimer.current); hideTimer.current = null; };
+  const hideSoon = () => {
+    cancelHide();
+    // A short delay lets the mouse travel from the day into the preview without it closing.
+    hideTimer.current = setTimeout(() => setTip((t) => (t?.pinned ? t : null)), 180);
+  };
+  const openTip = (key: string, el: HTMLElement, pinned: boolean) => {
+    cancelHide();
+    const r = el.getBoundingClientRect();
+    const w = Math.min(300, window.innerWidth - 16);
+    const above = r.bottom + 230 > window.innerHeight && r.top > 230;
+    setTip({ key, x: Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8), y: above ? r.top - 6 : r.bottom + 6, above, pinned });
+  };
+
+  // A pinned preview closes on a tap outside it, on Escape, or when the page scrolls.
+  useEffect(() => {
+    if (!tip?.pinned) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (tipRef.current?.contains(t) || (t as HTMLElement).closest?.('[data-day]')) return;
+      setTip(null);
+    };
+    const close = () => setTip(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTip(null); };
+    document.addEventListener('pointerdown', onDown);
+    window.addEventListener('scroll', close, { passive: true });
+    window.addEventListener('resize', close);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('scroll', close);
+      window.removeEventListener('resize', close);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [tip?.pinned]);
+  useEffect(() => () => cancelHide(), []);
 
   const shown = useMemo(() => events.filter((e) => !hidden[e.type]), [events, hidden]);
   const byDay = useMemo(() => {
@@ -95,18 +135,22 @@ export default function CalendarView({ year, month, gridStart, today, initialSel
                   type="button"
                   aria-label={`${fmtDateLong(c.date)}${list.length ? `, ${list.length} event${list.length > 1 ? 's' : ''}` : ''}`}
                   aria-pressed={isSel}
-                  onClick={() => {
+                  data-day={c.key}
+                  onClick={(ev) => {
                     setSelected(c.key);
-                    if (!c.inMonth) router.push(`/calendar?m=${c.key.slice(0, 7)}&d=${c.key}`);
+                    if (!c.inMonth) return router.push(`/calendar?m=${c.key.slice(0, 7)}&d=${c.key}`);
+                    // A click or tap keeps the preview open (on a computer as well as a phone) so its events can be opened.
+                    // Clicking the same day again closes it.
+                    if (list.length && !(tip?.pinned && tip.key === c.key)) openTip(c.key, ev.currentTarget, true);
+                    else setTip(null);
                   }}
                   onDoubleClick={() => { if (c.key >= today) router.push(`/events/new?date=${c.key}`); }}
-                  onMouseEnter={(ev) => {
-                    if (!list.length) return setTip(null);
-                    const r = ev.currentTarget.getBoundingClientRect();
-                    const above = r.bottom + 220 > window.innerHeight;
-                    setTip({ key: c.key, x: Math.min(Math.max(8, r.left + r.width / 2 - 150), window.innerWidth - 308), y: above ? r.top - 6 : r.bottom + 6, above });
+                  onPointerEnter={(ev) => {
+                    if (ev.pointerType !== 'mouse' || tip?.pinned) return;
+                    if (!list.length) return hideSoon();
+                    openTip(c.key, ev.currentTarget, false);
                   }}
-                  onMouseLeave={() => setTip(null)}
+                  onPointerLeave={(ev) => { if (ev.pointerType === 'mouse') hideSoon(); }}
                   className={`relative flex min-h-[64px] min-w-0 flex-col gap-1 border-line p-1.5 text-left sm:min-h-[112px] ${i % 7 !== 6 ? 'border-r' : ''} ${i < visibleCells.length - 7 ? 'border-b' : ''} group transition-colors duration-150 ${c.inMonth ? 'bg-white hover:bg-primary-50' : 'bg-canvas text-muted/70 hover:bg-primary-50/60'} ${isSel ? 'z-[1] ring-2 ring-inset ring-primary' : ''}`}
                 >
                   <span className="relative w-fit">
@@ -121,7 +165,12 @@ export default function CalendarView({ year, month, gridStart, today, initialSel
                   </span>
                   <span className="hidden flex-col gap-1 sm:flex">
                     {list.slice(0, 3).map((e) => (
-                      <span key={e.id} className={`truncate rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:brightness-95 ${EVENT_TYPES[e.type].bg} ${EVENT_TYPES[e.type].text} ${e.outcome ? 'opacity-60' : ''}`}>
+                      <span
+                        key={e.id}
+                        role="link"
+                        title={`Open ${e.title}`}
+                        onClick={(ev) => { ev.stopPropagation(); router.push(`/events/${e.id}`); }}
+                        className={`cursor-pointer truncate rounded-md px-1.5 py-0.5 text-xs font-semibold transition hover:brightness-95 hover:underline ${EVENT_TYPES[e.type].bg} ${EVENT_TYPES[e.type].text} ${e.outcome ? 'opacity-60' : ''}`}>
                         {fmtTime(new Date(e.starts_at)).replace(' ', '')} {e.title}
                       </span>
                     ))}
@@ -163,27 +212,43 @@ export default function CalendarView({ year, month, gridStart, today, initialSel
 
       {tip && tipList.length > 0 && (
         <div
-          role="tooltip"
-          className="pointer-events-none fixed z-40 w-[300px] rounded-2xl bg-primary p-3 text-[13px] text-white shadow-[0_20px_40px_-16px_rgba(46,5,98,0.7)]"
+          ref={tipRef}
+          role="dialog"
+          aria-label={`Events on ${fmtDateLong(new Date(`${tip.key}T12:00:00+01:00`))}`}
+          onPointerEnter={(ev) => { if (ev.pointerType === 'mouse') cancelHide(); }}
+          onPointerLeave={(ev) => { if (ev.pointerType === 'mouse') hideSoon(); }}
+          className="fixed z-40 w-[min(300px,calc(100vw-16px))] rounded-2xl bg-primary p-2 text-[13px] text-white shadow-[0_20px_40px_-16px_rgba(46,5,98,0.7)]"
           style={{ left: tip.x, top: tip.y, transform: tip.above ? 'translateY(-100%)' : undefined }}
         >
-          <p className="label-caps mb-1.5 text-primary-200">{fmtDateLong(new Date(`${tip.key}T12:00:00+01:00`))}</p>
+          <div className="flex items-center justify-between gap-2 px-2 pb-1 pt-1">
+            <p className="label-caps text-primary-200">{fmtDateLong(new Date(`${tip.key}T12:00:00+01:00`))}</p>
+            {tip.pinned && (
+              <button type="button" aria-label="Close" onClick={() => setTip(null)} className="-mr-1 grid h-8 w-8 place-items-center rounded-lg text-primary-100 hover:bg-white/10">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+              </button>
+            )}
+          </div>
           {tipList.slice(0, 5).map((e) => (
-            <div key={e.id} className="grid grid-cols-[60px_minmax(0,1fr)] gap-2 border-t border-white/15 py-1.5 first-of-type:border-t-0">
-              <span className="tabular font-semibold text-accent">{fmtTime(new Date(e.starts_at))}</span>
+            <Link
+              key={e.id}
+              href={`/events/${e.id}`}
+              className="group/ev grid grid-cols-[60px_minmax(0,1fr)_16px] items-center gap-2 rounded-xl border-t border-white/15 px-2 py-2 transition first-of-type:border-t-0 hover:bg-white/10 focus-visible:bg-white/10 active:bg-white/15"
+            >
+              <span className="tabular self-start font-semibold text-accent">{fmtTime(new Date(e.starts_at))}</span>
               <span className="min-w-0">
-                <span className="block font-semibold leading-snug">{e.title}</span>
+                <span className="block font-semibold leading-snug group-hover/ev:underline">{e.title}</span>
                 <span className="block text-primary-100">{[typeName(e), e.matter?.suit_number, e.court, lawyer(e.lawyer_id)].filter(Boolean).join(' · ')}</span>
               </span>
-            </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-primary-200 transition group-hover/ev:translate-x-0.5 group-hover/ev:text-white" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+            </Link>
           ))}
-          {tipList.length > 5 && <p className="text-primary-100">+{tipList.length - 5} more. Click the day to see all.</p>}
+          {tipList.length > 5 && <p className="px-2 pb-1 pt-1.5 text-primary-100">+{tipList.length - 5} more. See the full day beside the calendar.</p>}
         </div>
       )}
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5"><i className="block h-2.5 w-2.5 rounded-full bg-primary-600" /> Upcoming events</span>
         <span className="inline-flex items-center gap-1.5"><i className="block h-2.5 w-2.5 rounded-full bg-[#F59E0B] opacity-50" /> Past events</span>
-        <span>Times are Nigerian time (WAT). Hover a day to preview it; double-click a future day to add an event.</span>
+        <span>Times are Nigerian time (WAT). Hover or tap a day to preview it, then click an event to open it. Double-click a future day to add an event.</span>
       </p>
     </>
   );
